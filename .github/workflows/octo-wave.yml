@@ -1,0 +1,64 @@
+name: Publish Octo Xros panels
+on:
+  push:
+    branches: [codex/octo-transparent-release]
+    paths: ['.github/workflows/octo-wave.yml']
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'awkinnunen/PunkXros_LSTM' && github.event.head_commit.message == 'Publish the tested Octo Xros wave panels'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    env:
+      TARGET: 850730952758ef6ab8c573c3e49a17197e1b144d
+      TAG: octo-v1.0.0-ui.2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.TARGET }}
+          path: project
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify the tested bundles and assemble matching source
+        run: |
+          set -euo pipefail
+          (cd releases && sha256sum --check SHA256SUMS)
+          test "$(git -C project rev-parse HEAD)" = "$TARGET"
+          for file in releases/*.lv2.tar.gz; do
+            d=$(mktemp -d)
+            tar -xf "$file" -C "$d"
+            cmp "$d"/*.lv2/modgui/icon.html project/dwarf/modgui/icon.html
+            cmp "$d"/*.lv2/b3k_model.json project/assets/models/b3k_model.json
+          done
+          for file in releases/*.vst3.tar.gz; do
+            d=$(mktemp -d)
+            tar -xf "$file" -C "$d"
+            readelf -h "$d"/*.vst3/Contents/x86_64-linux/*.so | grep X86-64
+          done
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --exclude=.git -czf releases/OctoXros-source.tar.gz \
+              project/{VERSION,LICENSE,README.md,CMakeLists.txt,CHANGELOG.md,assets,dwarf,docs,source,modules/RTNeural} \
+              project/JUCE/{modules,extras/Build,CMakeLists.txt,LICENSE.md,README.md}
+          (cd releases && sha256sum OctoXros-source.tar.gz >> SHA256SUMS)
+          cat > notes.md <<'END'
+          This panel-only update adds the transparent wave logo to Octo Xros and Octo Xros-ST. The MOD binaries and the original model and artwork are unchanged.
+
+          - Use the mono Dwarf LV2 archive on MOD Dwarf.
+          - Use the Desktop LV2 and Linux VST3 archives on Linux x86-64. The ST edition is stereo.
+          - The [desktop collection](https://github.com/awkinnunen/audio-plugins/releases/tag/desktop-2026-12-21-wave) also covers Windows and macOS.
+
+          Based on [PunkXros by Guillermo Moñino Cánovas](https://github.com/gmoican/PunkXros_LSTM). The Linux VST3 editions use JUCE under GNU GPLv3. The source archive includes the matching JUCE and RTNeural dependencies. Original notices and licenses apply to their respective components.
+          END
+      - name: Publish and verify the downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --title "Octo Xros 1.0.0 · Wave logo" --target "$TARGET" --notes-file notes.md releases/*
+          gh release download "$TAG" --dir verified
+          (cd verified && sha256sum --check ../releases/SHA256SUMS)
