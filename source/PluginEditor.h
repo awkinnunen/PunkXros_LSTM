@@ -51,6 +51,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> onToggleAttachment;
     
     // Assets
+    juce::Image waveMark;
     juce::Image background;
     juce::Image lightOff;
     juce::Image knobImage;

@@ -20,6 +20,7 @@ PunkXrosEditor::PunkXrosEditor (PunkXrosProcessor& p)
     setToggleComponent(onToggle, onToggleAttachment, "ONOFF");
 
     // ================= ASSETS =======================
+    waveMark = juce::ImageCache::getFromMemory(BinaryData::mark_png, BinaryData::mark_pngSize);
     background = juce::ImageCache::getFromMemory(BinaryData::background_png, BinaryData::background_pngSize);
     lightOff = juce::ImageCache::getFromMemory(BinaryData::lightOff_png, BinaryData::lightOff_pngSize);
     knobImage = juce::ImageCache::getFromMemory(BinaryData::knob_png, BinaryData::knob_pngSize);
@@ -58,6 +59,7 @@ void PunkXrosEditor::paint (juce::Graphics& g)
     g.setColour(juce::Colour(0xfff5e4d7));
     g.setFont(22.f);
     g.drawText(JucePlugin_Name, 8, 199, 164, 28, juce::Justification::centred);
+    g.drawImageWithin(waveMark, 15, 254, 32, 23, juce::RectanglePlacement::centred);
 
     // =========== On/Off state ====================
     if (!onToggle.getToggleState()) {
